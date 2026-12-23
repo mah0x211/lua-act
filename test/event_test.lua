@@ -104,6 +104,12 @@ function testcase.revoke_if_cache_not_enabled()
     assert.equal(evinfo, event.used.readable[0])
     event:revoke_if_cache_not_enabled('readable', 0)
     assert.equal(evinfo, event.used.readable[0])
+    -- test that the callee reference is released
+    assert.is_nil(evinfo.callee)
     event:revoke('readable', 0)
+
+    -- test that do nothing if event is not registered
+    event:revoke_if_cache_not_enabled('readable', 0)
+    assert.is_nil(event.used.readable[0])
 end
 
