@@ -18,6 +18,7 @@ local function socketpair()
 end
 
 function testcase.after_each()
+    act.event_cache(false)
     for _, sock in pairs(SOCKPAIR or {}) do
         sock:close()
     end
@@ -343,6 +344,50 @@ function testcase.wait_multiple_fds()
             assert.match(err, 'must be unsigned integer')
         end)))
     end
+end
+
+function testcase.wait_multiple_fds_with_event_cache()
+    local sock1, sock2 = socketpair()
+    act.event_cache(true)
+
+    -- test that an event of the remaining fd does not resume the callee that
+    -- has finished waiting
+    assert(act.run(with_luacov(function()
+        local resumed = false
+        local cid = act.spawn(with_luacov(function()
+            local fd = assert(act.wait_readable(sock1:fd(), 0.05, sock2:fd()))
+            assert.equal(fd, sock1:fd())
+            assert.equal(sock1:read(), 'hello')
+
+            -- sock2 becomes readable while suspended
+            local ok, val = act.suspend(1)
+            resumed = true
+            assert.is_true(ok)
+            assert.equal(val, 'resumed')
+
+            -- the event is not lost
+            fd = assert(act.wait_readable(sock2:fd(), 0.05))
+            assert.equal(fd, sock2:fd())
+            return sock2:read()
+        end))
+
+        act.later()
+        sock2:write('hello')
+        act.sleep(0.01)
+        sock1:write('world')
+        act.sleep(0.01)
+        assert.is_false(resumed)
+        assert.is_true(act.resume(cid, 'resumed'))
+
+        local res = assert(act.await())
+        assert.equal(res, {
+            cid = cid,
+            status = 'ok',
+            result = {
+                'world',
+            },
+        })
+    end)))
 end
 
 function testcase.wait_fails_on_shutdown()

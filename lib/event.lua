@@ -127,7 +127,8 @@ function Event:revoke(asa, val)
     return false
 end
 
---- revoke_if_cache_not_enabled
+--- revoke_if_cache_not_enabled revokes the event if cache is not enabled,
+--- otherwise it keeps the event registered but releases the callee reference.
 --- @param asa string
 ---| 'signal' signal event
 ---| 'readable' readable event
@@ -137,6 +138,14 @@ function Event:revoke_if_cache_not_enabled(asa, val)
     if not self.cache_enabled then
         -- revoke cached event if cache is not enabled
         self:revoke(asa, val)
+        return
+    end
+
+    -- the callee no longer waits for this event, so an event that occurs later
+    -- must be kept as is_ready instead of resuming the callee
+    local evinfo = self.used[asa][val]
+    if evinfo then
+        evinfo.callee = nil
     end
 end
 
