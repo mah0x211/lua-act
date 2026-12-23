@@ -26,7 +26,8 @@
 --- file scope variables
 local rawset = rawset
 local new_deque = require('act.deque')
-local poller = require('act.poller')
+local new_poller = require('act.poller').new
+local to_timeout = require('act.poller').to_timeout
 local new_errno = require('errno').new
 local OP_EVENT = require('act.aux').OP_EVENT
 
@@ -60,7 +61,7 @@ function Event:init(cache_enabled)
            'cache_enabled must be boolean or nil')
 
     -- create event monitor
-    local monitor, err, errno = poller()
+    local monitor, err, errno = new_poller()
     if err then
         return nil, new_errno(errno, err)
     end
@@ -224,7 +225,7 @@ function Event:consume(sec)
     if #self.monitor > 0 then
         local monitor = self.monitor
         -- wait events
-        local nev, err, errno = monitor:wait(sec)
+        local nev, err, errno = monitor:wait(to_timeout(sec))
 
         if err then
             -- got critical error
