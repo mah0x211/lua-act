@@ -16,7 +16,6 @@ dependencies = {
     "denque >= 0.5.2",
     "fork >= 0.4.2",
     "metamodule >= 0.5.1",
-    "minheap >= 0.2.0",
     "reco >= 1.6.1",
     "epoll >= 0.6.0",
     "kqueue >= 0.7.0",
@@ -60,7 +59,6 @@ build = {
         ["act.getcpus"] = "src/getcpus.c",
         ["act.ignsigpipe"] = "src/ignsigpipe.c",
         ["act.lockq"] = "lib/lockq.lua",
-        ["act.minheap"] = "lib/minheap.lua",
         ["act.poller"] = "lib/poller.lua",
         ["act.pool"] = "lib/pool.lua",
         ["act.runq"] = "lib/runq.lua",
@@ -68,6 +66,15 @@ build = {
             sources = "src/stack.c",
             incdirs = {
                 "$(DEP_LAUXHLIB_INCDIR)",
+            },
+        },
+        ["act.timewheel"] = {
+            sources = "src/timewheel.c",
+            incdirs = {
+                "$(DEP_LAUXHLIB_INCDIR)",
+            },
+            libraries = {
+                "m",
             },
         },
     },

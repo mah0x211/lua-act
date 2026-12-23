@@ -57,15 +57,39 @@ local kqueue = require('kqueue')
 --- @field wait fun(self, sec:number? ):(n:integer, err:string, errno:integer)
 --- @field consume fun(self, sec:number? ):(ev:poller.event, udata:any, errno:integer)
 
+--- at_least_msec extends the timeout seconds less than 1 ms to 1 ms
+---
+--- epoll waits in milliseconds and the fraction is truncated. if the remaining
+--- time is less than 1 ms, it does not wait at all, and the caller repeats
+--- polling until the deadline.
+--- @param sec number
+--- @return number sec
+local function at_least_msec(sec)
+    return sec > 0 and sec < 0.001 and 0.001 or sec
+end
+
+--- as_is returns the timeout seconds as is
+--- @param sec number
+--- @return number sec
+local function as_is(sec)
+    return sec
+end
+
+local USE_EPOLL = epoll.usable()
+
 --- new
 --- @return poller?
 --- @return string? err
 --- @return number? errno
 local function new()
-    local newfn = assert(epoll.usable() and epoll.new or kqueue.usable() and
+    local newfn = assert(USE_EPOLL and epoll.new or kqueue.usable() and
                              kqueue.new,
                          'neither epoll nor kqueue is available: act is not supported on this platform')
     return newfn()
 end
 
-return new
+return {
+    new = new,
+    -- convert the timeout seconds to the value that the poller can wait
+    to_timeout = USE_EPOLL and at_least_msec or as_is,
+}

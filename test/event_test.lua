@@ -1,5 +1,7 @@
 require('luacov')
 local testcase = require('testcase')
+local socketpair = require('testcase.socketpair')
+local gettime = require('time.clock').gettime
 local new_event = require('act.event').new
 
 function testcase.new()
@@ -113,3 +115,14 @@ function testcase.revoke_if_cache_not_enabled()
     assert.is_nil(event.used.readable[0])
 end
 
+function testcase.consume_waits_for_less_than_1msec()
+    local event = new_event()
+    local sock = assert(socketpair(true))
+    assert(event:register({}, 'readable', sock:fd(), 'oneshot'))
+
+    -- test that it does not return immediately even if the time is less than the
+    -- resolution of the poller
+    local t = gettime()
+    assert.equal(event:consume(0.0005), 1)
+    assert.greater_or_equal(gettime() - t, 0.0005)
+end
