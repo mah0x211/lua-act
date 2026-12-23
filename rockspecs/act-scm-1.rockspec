@@ -70,5 +70,14 @@ build = {
                 "$(DEP_LAUXHLIB_INCDIR)",
             },
         },
+        ["act.timewheel"] = {
+            sources = "src/timewheel.c",
+            incdirs = {
+                "$(DEP_LAUXHLIB_INCDIR)",
+            },
+            libraries = {
+                "m",
+            },
+        },
     },
 }
